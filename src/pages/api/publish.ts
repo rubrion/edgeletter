@@ -6,7 +6,7 @@ import { audienceFor, CampaignAlreadyLive, enqueueCampaign, liveCampaignFor, ret
 import { limitsFor, reserveEmails } from '../../lib/plans';
 import { postMeta } from '../../lib/post-meta';
 import { sanitizeHtml } from '../../lib/sanitize';
-import { pubId } from '../../lib/tenant';
+import { publicationOrigin, pubId } from '../../lib/tenant';
 import { getDbInstance, campaigns, posts, type Post } from '../../db';
 
 type PublishBody = {
@@ -32,8 +32,10 @@ const slugify = (s: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request, locals, url: reqUrl }) => {
   const publicationId = pubId(locals);
+  /** Public address of the post on this publication's site. */
+  const postUrl = (p: Post): string => `${publicationOrigin(reqUrl, locals.publication)}/blog/${p.slug}`;
   let body: PublishBody;
   try {
     body = (await request.json()) as PublishBody;
@@ -139,12 +141,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   // A sync (no id) that only updates an already published post never emails.
   if (!body.publish || body.send === false || (!body.id && !transitioningToPublished)) {
-    return Response.json({ post: saved, campaign: null, dispatch: null, alreadySent: false });
+    return Response.json({ post: saved, url: postUrl(saved), campaign: null, dispatch: null, alreadySent: false });
   }
 
   if (alreadySent) {
     return Response.json({
       post: saved,
+      url: postUrl(saved),
       campaign: priorCampaign,
       dispatch: null,
       alreadySent: true,
@@ -157,6 +160,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return Response.json(
       {
         post: saved,
+        url: postUrl(saved),
         campaign: null,
         dispatch: null,
         alreadySent: false,
@@ -170,6 +174,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const [campaignRow] = await db.select().from(campaigns).where(eq(campaigns.id, result.campaignId)).limit(1);
     return Response.json({
       post: saved,
+      url: postUrl(saved),
       campaign: campaignRow,
       dispatch: { recipients: result.recipients, queued: result.queued, sent: campaignRow?.sent ?? 0, failed: campaignRow?.failed ?? 0 },
       alreadySent: false,
@@ -177,9 +182,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   } catch (err) {
     if (err instanceof CampaignAlreadyLive) {
       // A concurrent publish of the same post won the race.
-      return Response.json({ post: saved, campaign: await liveCampaignFor(saved.id), dispatch: null, alreadySent: true });
+      return Response.json({ post: saved, url: postUrl(saved), campaign: await liveCampaignFor(saved.id), dispatch: null, alreadySent: true });
     }
     const msg = err instanceof Error ? err.message : String(err);
-    return Response.json({ post: saved, campaign: null, dispatch: null, alreadySent: false, error: msg }, { status: 502 });
+    return Response.json({ post: saved, url: postUrl(saved), campaign: null, dispatch: null, alreadySent: false, error: msg }, { status: 502 });
   }
 };

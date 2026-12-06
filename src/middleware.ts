@@ -113,9 +113,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
         }
         return next();
       }
-      // Server-to-server publishing (e.g. a site that syncs its posts here).
+      // Server-to-server publishing (a site that syncs its posts here, or an
+      // agent like brad): publish posts and upload the images they embed.
       if (
-        path === '/api/publish' &&
+        (path === '/api/publish' || (path === '/api/media/upload' && request.method === 'POST')) &&
         publication.status === 'active' &&
         (await verifyApiKey(bearer(request), publication.id, 'publish'))
       ) {

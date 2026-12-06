@@ -89,7 +89,7 @@ const fmt = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '—');
 		</form>
 
 		<h2>{t('keys.usage')}</h2>
-		<p class="hint" style="font-size:0.9rem" set:html={t('keys.usagePublish', { req: `<code>POST ${origin}/api/publish</code>`, auth: '<code>Authorization: Bearer &lt;key&gt;</code>', body: '<code>{ title, slug, content_md, publish, send?, lang?, canonical_url?, published_at? }</code>' })} />
+		<p class="hint" style="font-size:0.9rem" set:html={t('keys.usagePublish', { req: `<code>POST ${origin}/api/publish</code>`, auth: '<code>Authorization: Bearer &lt;key&gt;</code>', body: '<code>{ title, slug, content_md, publish, send?, lang?, canonical_url?, published_at? }</code>', upload: `<code>POST ${origin}/api/media/upload</code>` })} />
 		<p class="hint" style="font-size:0.9rem" set:html={t('keys.usageSubscribe', { req: `<code>POST ${origin}/api/subscribe</code>`, auth: '<code>x-subscribe-key: &lt;key&gt;</code>', body: '<code>{ email, lang? }</code>' })} />
 	</div>
 </AppLayout>

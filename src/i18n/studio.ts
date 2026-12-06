@@ -165,7 +165,7 @@ const en = {
   'keys.labelPh': 'e.g. company website',
   'keys.create': 'Create key',
   'keys.usage': 'Usage',
-  'keys.usagePublish': 'Publish: send {req} with {auth} and JSON {body}.',
+  'keys.usagePublish': 'Publish: send {req} with {auth} and JSON {body}. The same key uploads images: {upload} (multipart field <code>file</code>) returns their <code>url</code>.',
   'keys.usageSubscribe': 'Subscribe: send {req} with the header {auth} and JSON {body} (skips the captcha; double opt-in still applies).',
 
   // import
@@ -664,7 +664,7 @@ const pt: Record<Key, string> = {
   'keys.labelPh': 'ex.: site da empresa',
   'keys.create': 'Criar chave',
   'keys.usage': 'Como usar',
-  'keys.usagePublish': 'Publicar: envie {req} com {auth} e o JSON {body}.',
+  'keys.usagePublish': 'Publicar: envie {req} com {auth} e o JSON {body}. A mesma chave envia imagens: {upload} (campo multipart <code>file</code>) devolve a <code>url</code>.',
   'keys.usageSubscribe': 'Inscrever: envie {req} com o cabeçalho {auth} e o JSON {body} (dispensa o captcha; a confirmação dupla continua valendo).',
 
   'imp.eyebrow': 'Já escreve em outro lugar?',

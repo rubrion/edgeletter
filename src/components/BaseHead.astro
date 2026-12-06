@@ -10,6 +10,8 @@ interface Props {
 	description: string;
 	ogType?: 'website' | 'article';
 	publishedAt?: Date | null;
+	/** Absolute image URL for link previews (a post's cover). */
+	image?: string | null;
 }
 
 const settings = await loadSettings(Astro.locals.publication.id);
@@ -40,7 +42,7 @@ html[data-theme="dark"] {
 }
 `;
 
-const { title, description, ogType = 'website', publishedAt, canonical } = Astro.props;
+const { title, description, ogType = 'website', publishedAt, canonical, image } = Astro.props;
 const canonicalURL = canonical ? new URL(canonical) : new URL(Astro.url.pathname, Astro.url.origin);
 
 const articleJsonLd =
@@ -109,10 +111,12 @@ const articleJsonLd =
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
+{image && <meta property="og:image" content={image} />}
 
 <meta property="twitter:card" content="summary_large_image" />
 <meta property="twitter:url" content={Astro.url} />
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
+{image && <meta property="twitter:image" content={image} />}
 
 {articleJsonLd && <script type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />}

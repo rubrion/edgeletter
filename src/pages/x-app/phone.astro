@@ -1,0 +1,100 @@
+---
+import { channelOf, normalizePhone } from '@rubrion/core/otp';
+import AppLayout from '../../layouts/AppLayout.astro';
+import { confirmPhone, needsPhone, phoneChannels, sendPhoneCode } from '../../lib/phone';
+import { allow, clientIp } from '../../lib/ratelimit';
+import { safeNext } from '../../lib/redirects';
+import { getLang } from '../../i18n';
+import { studio } from '../../i18n/studio';
+
+// Asked once per account (middleware sends here): new accounts before their
+// first publication, older ones at their next visit.
+const lang = getLang(Astro.request);
+const t = studio(lang);
+const user = Astro.locals.user!;
+const next = safeNext(Astro.url.searchParams.get('next'), Astro.url.origin);
+if (!needsPhone(user)) return Astro.redirect(next);
+
+const channels = phoneChannels();
+let phone = '';
+let channel = channels[0]!;
+let sent = false;
+let error: string | null = null;
+
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	phone = normalizePhone(form.get('phone')) ?? '';
+	channel = channelOf(form.get('channel')) ?? channel;
+	if (!(await allow(`phone:${user.id}`))) {
+		error = t('common.tooMany');
+		sent = form.get('action') === 'confirm';
+	} else if (!phone) {
+		error = t('phone.errPhone');
+	} else if (form.get('action') === 'confirm') {
+		sent = true;
+		if (await confirmPhone(user.id, phone, String(form.get('code') ?? ''))) return Astro.redirect(next, 303);
+		error = t('phone.errCode');
+	} else if (!channels.includes(channel)) {
+		error = t('phone.errDown');
+	} else {
+		const r = await sendPhoneCode({ userId: user.id, phone, channel, ip: clientIp(Astro.request), lang: lang === 'pt-BR' ? 'pt' : 'en' });
+		if (r.ok) sent = true;
+		else
+			error =
+				r.error === 'wait' ? t('phone.errWait', { s: r.waitSeconds ?? 60 })
+				: r.error === 'sends' ? t('phone.errSends')
+				: r.error === 'taken' ? t('phone.errTaken')
+				: t('phone.errDown');
+	}
+}
+---
+
+<AppLayout title={t('phone.title')} width="narrow">
+	<div class="card app-card">
+		<header class="page-head">
+			<span class="eyebrow">{t('phone.eyebrow')}</span>
+			<h1>{t('phone.title')}</h1>
+			<p class="sub">{sent ? t('phone.sentTo', { phone }) : t('phone.lead')}</p>
+		</header>
+		{error && <div class="alert err">{error}</div>}
+		{sent ? (
+			<>
+				<form method="post">
+					<input type="hidden" name="action" value="confirm" />
+					<input type="hidden" name="phone" value={phone} />
+					<input type="hidden" name="channel" value={channel} />
+					<div class="field">
+						<label for="code">{t('phone.code')}</label>
+						<input id="code" name="code" type="text" required inputmode="numeric" pattern="[0-9 ]{6,8}" maxlength="8" autocomplete="one-time-code" autofocus style="font-size:1.5rem;letter-spacing:0.3em;text-align:center" />
+					</div>
+					<button type="submit" style="width:100%;margin-top:0.5rem">{t('phone.confirm')}</button>
+				</form>
+				<p style="text-align:center;margin:1rem 0 0"><a href={`/phone?next=${encodeURIComponent(next)}`}>{t('phone.other')}</a></p>
+			</>
+		) : (
+			<form method="post">
+				<input type="hidden" name="action" value="send" />
+				<div class="field">
+					<label for="phone">{t('phone.number')}</label>
+					<input id="phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" value={phone} placeholder={t('phone.placeholder')} />
+					<div class="hint">{t('phone.hint')}</div>
+				</div>
+				{channels.length > 1 && (
+					<fieldset class="field" style="border:0;padding:0;margin:0">
+						<legend>{t('phone.via')}</legend>
+						<div class="row" style="gap:1.25rem">
+							{channels.map((c) => (
+								<label style="display:flex;gap:0.4rem;align-items:center">
+									<input type="radio" name="channel" value={c} checked={c === channel} />
+									{t(c === 'whatsapp' ? 'phone.whatsapp' : 'phone.sms')}
+								</label>
+							))}
+						</div>
+					</fieldset>
+				)}
+				{channels.length === 1 && <input type="hidden" name="channel" value={channels[0]} />}
+				<button type="submit" style="width:100%;margin-top:0.5rem">{t('phone.send')}</button>
+			</form>
+		)}
+	</div>
+</AppLayout>

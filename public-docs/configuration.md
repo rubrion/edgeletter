@@ -19,6 +19,9 @@
 | `RESEND_API_KEY` | Sending |
 | `RESEND_WEBHOOK_SECRET` | Svix secret of the Resend webhook → `/api/webhooks/resend` (bounced, complained, opened, clicked) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in; redirect `https://app.edgeletter.blog/auth/google/callback` |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Microsoft sign-in (personal and work accounts; Entra app "EdgeLetter"); redirect `https://app.edgeletter.blog/auth/microsoft/callback`. The secret expires after 2 years |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in (OAuth App); callback `https://app.edgeletter.blog/auth/github/callback` |
+| `OTP_EVOLUTION_URL`, `OTP_EVOLUTION_KEY`, `OTP_EVOLUTION_INSTANCE`, `OTP_CF_ACCESS_ID`, `OTP_CF_ACCESS_SECRET`, `MOBIZON_KEY` | Phone codes (WhatsApp/SMS) through Rubrion's shared sender (`@rubrion/core/otp`, `https://wa.rubrion.ai`). Copies of Infisical `infra` prod `/whatsapp-otp`. Without any channel the phone step is skipped. `OTP_LOG=1` logs codes instead (local dev) |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO` (monthly), `STRIPE_PRICE_PRO_YEARLY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PORTAL_CONFIG` | Pro plan; webhook → `/api/webhooks/stripe` (checkout.session.completed, customer.subscription.*) |
 | `CF_API_TOKEN` | Token with *SSL and Certificates: Edit* on the platform zone (custom hostnames) |
 | `TURNSTILE_SECRET` | Enables Turnstile verification |

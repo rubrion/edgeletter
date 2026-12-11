@@ -1,3 +1,4 @@
+import { needsPhone } from './lib/phone';
 import { defineMiddleware } from 'astro:middleware';
 import { bearer, membershipsOf, PUB_COOKIE, rememberPublication, roleIn, sessionUser, verifyApiKey } from './lib/auth';
 import { inStoreApp } from './lib/native';
@@ -153,6 +154,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
 
       if (under(path, '/staff') && !user.isStaff) return page(403, 'Forbidden', 'Staff only.');
+
+      // A confirmed phone, asked once: new accounts before their first
+      // publication, older ones at their next visit. Pages only (the studio's
+      // API calls come from pages that already went through here).
+      if (!isApi && path !== '/phone' && path !== '/signout' && path !== '/delete-account' && needsPhone(user)) {
+        return redirect(`/phone?next=${encodeURIComponent(url.pathname + url.search)}`, 302);
+      }
 
       // Active publication: ?pub= wins (and is remembered), else the cookie,
       // else the first membership. Membership is re-checked on every request.

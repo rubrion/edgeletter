@@ -203,6 +203,9 @@ export const users = sqliteTable(
     avatarUrl: text('avatar_url'),
     isStaff: integer('is_staff', { mode: 'boolean' }).notNull().default(false),
     emailVerifiedAt: ts('email_verified_at'),
+    /** E.164, confirmed by a code (WhatsApp or SMS); asked once, at the next visit after sign-in. */
+    phone: text('phone'),
+    phoneVerifiedAt: ts('phone_verified_at'),
     createdAt: ts('created_at').notNull().$defaultFn(now),
   },
   (t) => ({ users_email_unique: uniqueIndex('users_email_unique').on(t.email) }),
@@ -240,7 +243,7 @@ export const loginTokens = sqliteTable('login_tokens', {
 export const oauthAccounts = sqliteTable(
   'oauth_accounts',
   {
-    provider: text('provider', { enum: ['google'] }).notNull(),
+    provider: text('provider', { enum: ['google', 'microsoft', 'github'] }).notNull(),
     providerUserId: text('provider_user_id').notNull(),
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     createdAt: ts('created_at').notNull().$defaultFn(now),
@@ -370,3 +373,15 @@ export type Campaign = typeof campaigns.$inferSelect;
 export type NewCampaign = typeof campaigns.$inferInsert;
 export type Setting = typeof settings.$inferSelect;
 export type NewSetting = typeof settings.$inferInsert;
+
+/** Phone codes sent per key and UTC day (limits in @rubrion/core/otp). */
+export const otpSends = sqliteTable(
+  'otp_sends',
+  {
+    who: text('who').notNull(),
+    day: text('day').notNull(),
+    count: integer('count').notNull().default(0),
+    lastAt: ts('last_at').notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.who, t.day] }) }),
+);

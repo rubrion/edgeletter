@@ -261,8 +261,8 @@ if (user?.isStaff) groups.push({ title: t('nav.platform'), items: [{ key: 'staff
   .rights { margin: 0.6rem 0.6rem 0; font-size: 0.72rem; line-height: 1.4; color: var(--muted); }
   .foot :global(.lang-switch) { display: flex; width: 100%; gap: 0.65rem; padding: 0.5rem 0.6rem; border-left: 2px solid transparent; font-size: 0.95rem; line-height: 1.55; text-transform: none; letter-spacing: 0; color: var(--text); }
   .foot :global(.lang-switch:hover) { background: rgba(var(--gray-light), 0.45); color: var(--ink); }
-  button.signout { width: 100%; background: none; border: 0; border-left: 2px solid transparent; cursor: pointer; font: inherit; font-size: 0.95rem; text-transform: none; letter-spacing: 0; color: var(--text); }
-  button.signout:hover { background: rgba(var(--gray-light), 0.45); color: #9C2F14; }
+  button.signout { display: flex; justify-content: flex-start; width: 100%; padding: 0.5rem 0.6rem; background: none; border: 0; border-left: 2px solid transparent; cursor: pointer; font: inherit; font-size: 0.95rem; font-weight: inherit; text-align: left; text-transform: none; letter-spacing: 0; color: var(--text); }
+  button.signout:hover { background: rgba(var(--gray-light), 0.45); border-color: transparent; color: #9C2F14; }
 
   /* Small screens: top bar + slide-out drawer */
   .nav-toggle, .app-topbar, .scrim { display: none; }

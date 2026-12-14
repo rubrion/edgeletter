@@ -1,6 +1,8 @@
 ---
-import { channelOf, normalizePhone } from '@rubrion/core/otp';
+import { channelOf } from '@rubrion/core/otp';
+import { formatPhone, parsePhone } from '@rubrion/core/phone';
 import AppLayout from '../../layouts/AppLayout.astro';
+import PhoneField from '../../components/PhoneField';
 import { confirmPhone, needsPhone, phoneChannels, sendPhoneCode } from '../../lib/phone';
 import { allow, clientIp } from '../../lib/ratelimit';
 import { safeNext } from '../../lib/redirects';
@@ -23,7 +25,7 @@ let error: string | null = null;
 
 if (Astro.request.method === 'POST') {
 	const form = await Astro.request.formData();
-	phone = normalizePhone(form.get('phone')) ?? '';
+	phone = parsePhone(form.get('phone')) ?? '';
 	channel = channelOf(form.get('channel')) ?? channel;
 	if (!(await allow(`phone:${user.id}`))) {
 		error = t('common.tooMany');
@@ -36,6 +38,8 @@ if (Astro.request.method === 'POST') {
 		error = t('phone.errCode');
 	} else if (!channels.includes(channel)) {
 		error = t('phone.errDown');
+	} else if (channel === 'sms' && !phone.startsWith('+55')) {
+		error = t('phone.errSmsCountry');
 	} else {
 		const r = await sendPhoneCode({ userId: user.id, phone, channel, ip: clientIp(Astro.request), lang: lang === 'pt-BR' ? 'pt' : 'en' });
 		if (r.ok) sent = true;
@@ -54,7 +58,7 @@ if (Astro.request.method === 'POST') {
 		<header class="page-head">
 			<span class="eyebrow">{t('phone.eyebrow')}</span>
 			<h1>{t('phone.title')}</h1>
-			<p class="sub">{sent ? t('phone.sentTo', { phone }) : t('phone.lead')}</p>
+			<p class="sub">{sent ? t('phone.sentTo', { phone: formatPhone(phone) }) : t('phone.lead')}</p>
 		</header>
 		{error && <div class="alert err">{error}</div>}
 		{sent ? (
@@ -76,8 +80,7 @@ if (Astro.request.method === 'POST') {
 				<input type="hidden" name="action" value="send" />
 				<div class="field">
 					<label for="phone">{t('phone.number')}</label>
-					<input id="phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" value={phone} placeholder={t('phone.placeholder')} />
-					<div class="hint">{t('phone.hint')}</div>
+					<PhoneField client:load id="phone" name="phone" value={phone} lang={lang === 'pt-BR' ? 'pt' : 'en'} labels={{ country: t('phone.country'), bad: t('phone.errPhone') }} />
 				</div>
 				{channels.length > 1 && (
 					<fieldset class="field" style="border:0;padding:0;margin:0">

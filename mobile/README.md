@@ -37,9 +37,9 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## Releases
 
 - **Version name.** `.github/workflows/release.yml` bumps `package.json` from Conventional Commits that touch `mobile/` (`feat` gives a minor bump, `fix`/`perf` a patch) and tags `app-vX.Y.Z`. It uses the shared engine in `rubrion/.github`.
-- **Build and publish.** `codemagic.yaml` at the repo root builds the signed AAB and publishes it with `fastlane supply`. You start builds by hand in Codemagic.
-  - A build of any branch other than `production` goes to the **internal** track.
-  - A build of the `production` branch goes to the **production** track. Move `production` forward with `gh workflow run promote`.
+- **Build and publish.** `codemagic.yaml` at the repo root builds the signed AAB and publishes it with `fastlane supply`.
+  - Releases start by themselves: when the release engine pushes a `app-vX.Y.Z` tag, Codemagic builds it and publishes to the **production** track.
+  - A build you start by hand in Codemagic (any branch) goes to the **internal** track.
 - **Release notes.** Edit `store/whatsnew/en-US.txt` and `pt-BR.txt` (500 characters max each) before each store build.
 
 ### One-time setup

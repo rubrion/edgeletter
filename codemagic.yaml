@@ -25,6 +25,18 @@ workflows:
     max_build_duration: 45
     instance_type: mac_mini_m2
 
+    # Releases start by themselves: the release engine (GitHub Actions,
+    # Conventional Commits) bumps the version on main and pushes a
+    # app-v<version> tag; Codemagic builds that tag and publishes to the
+    # stores' production. Manual builds from the Codemagic UI (any branch)
+    # go to internal testing / TestFlight only.
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'app-v*'
+      cancel_previous_builds: true
+
     environment:
       node: 22
       java: 21
@@ -89,9 +101,9 @@ workflows:
 
       - name: Publish AAB to Google Play
         script: |
-          # Track follows the branch (declarative publishing can't read a runtime
-          # var): production branch -> production track, else -> internal.
-          if [ "$CM_BRANCH" = "production" ]; then TRACK=production; else TRACK=internal; fi
+          # Track follows the build (declarative publishing can't read a runtime
+          # var): release tag -> production track, manual build -> internal.
+          if [ -n "$CM_TAG" ]; then TRACK=production; else TRACK=internal; fi
           echo "Publishing $PACKAGE_NAME to track: $TRACK"
           printf '%s' "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" > play-key.json
           fastlane supply \

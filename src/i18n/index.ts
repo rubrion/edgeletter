@@ -21,6 +21,7 @@ const translations = {
     'subscribe.success': 'Check your inbox to confirm your subscription.',
     'subscribe.alreadyActive': "You're already subscribed.",
     'subscribe.errorNetwork': 'Network error.',
+    'subscribe.paused': 'We’re paused. Try again in a few minutes.',
 
     'index.latestPosts': 'Latest posts',
     'index.allPosts': 'All posts →',
@@ -62,6 +63,7 @@ const translations = {
     'subscribe.success': 'Verifique sua caixa de entrada para confirmar a inscrição.',
     'subscribe.alreadyActive': 'Você já está inscrito.',
     'subscribe.errorNetwork': 'Erro de rede.',
+    'subscribe.paused': 'Estamos em pausa. Tente de novo em alguns minutos.',
 
     'index.latestPosts': 'Últimas publicações',
     'index.allPosts': 'Todas as publicações →',

@@ -35,5 +35,13 @@
 			<p>EdgeLetter needs a connection. Check it and try again.</p>
 			<a href="https://app.edgeletter.blog">Try again</a>
 		</main>
+		<script>
+			// Android shows this page for the server's errors too. Any answer at all
+			// means there is internet, so it is the app that is stopped.
+			fetch('https://app.edgeletter.blog/', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' }).then(() => {
+				document.querySelector('h1').textContent = 'We’re paused';
+				document.querySelector('main p').textContent = 'Try again in a few minutes.';
+			}, () => {});
+		</script>
 	</body>
 </html>

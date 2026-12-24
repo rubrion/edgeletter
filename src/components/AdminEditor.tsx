@@ -15,7 +15,8 @@ const ACCEPTED_MIME = new Set([
   'video/webm',
 ]);
 
-const uploadMedia = async (file: File): Promise<UploadResult> => {
+/** `paused`: what to say when the answer isn't ours (the site is stopped or flooded). */
+const uploadMedia = async (file: File, paused: string): Promise<UploadResult> => {
   const fd = new FormData();
   fd.append('file', file);
   const res = await fetch('/api/media/upload', {
@@ -24,7 +25,7 @@ const uploadMedia = async (file: File): Promise<UploadResult> => {
     body: fd,
   });
   const j = (await res.json().catch(() => ({}))) as { error?: string } & Partial<UploadResult>;
-  if (!res.ok || !j.url) throw new Error(j.error ?? `upload failed (${res.status})`);
+  if (!res.ok || !j.url) throw new Error(j.error ?? paused);
   return j as UploadResult;
 };
 
@@ -151,7 +152,7 @@ export default function AdminEditor({ recent, initialAiUsage, openId, lang = 'en
     let failMsg: string | null = null;
     for (const f of list) {
       try {
-        const r = await uploadMedia(f);
+        const r = await uploadMedia(f, t('ed.msgPaused'));
         insertAtCursor(snippetFor(r));
         okCount++;
       } catch (err) {
@@ -223,7 +224,7 @@ export default function AdminEditor({ recent, initialAiUsage, openId, lang = 'en
           publish,
         }),
       });
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => ({}))) as {
         post?: {
           id: string;
           title: string;
@@ -238,7 +239,7 @@ export default function AdminEditor({ recent, initialAiUsage, openId, lang = 'en
         error?: string;
       };
       if (!res.ok) {
-        setMessage(json.error ?? `failed (${res.status})`);
+        setMessage(json.error ?? t('ed.msgPaused'));
         return;
       }
       if (!json.post) return;
@@ -359,7 +360,7 @@ export default function AdminEditor({ recent, initialAiUsage, openId, lang = 'en
       });
       if (!res.ok) {
         const j = (await res.json().catch(() => ({}))) as { error?: string };
-        setMessage(j.error ?? `failed (${res.status})`);
+        setMessage(j.error ?? t('ed.msgPaused'));
         return;
       }
       const deletedId = draft.id;

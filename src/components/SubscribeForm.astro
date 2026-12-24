@@ -24,6 +24,7 @@ const heading = Astro.props.heading ?? t('subscribe.heading');
 		data-msg-success={t('subscribe.success')}
 		data-msg-already={t('subscribe.alreadyActive')}
 		data-msg-network={t('subscribe.errorNetwork')}
+		data-msg-paused={t('subscribe.paused')}
 	>
 		<label class="sr-only" for="subscribe-email">{t('subscribe.emailLabel')}</label>
 		<input
@@ -47,6 +48,8 @@ const heading = Astro.props.heading ?? t('subscribe.heading');
 		const msgSuccess = form.dataset.msgSuccess ?? 'Check your inbox to confirm.';
 		const msgAlready = form.dataset.msgAlready ?? "You're already subscribed.";
 		const msgNetwork = form.dataset.msgNetwork ?? 'Network error.';
+		// An answer without our `error` is Cloudflare's: the site is stopped or flooded.
+		const msgPaused = form.dataset.msgPaused ?? 'Try again in a few minutes.';
 
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault();
@@ -63,7 +66,7 @@ const heading = Astro.props.heading ?? t('subscribe.heading');
 					status.textContent = j.alreadyActive ? msgAlready : msgSuccess;
 					form.reset();
 				} else {
-					status.textContent = j.error ?? `Failed (${res.status}).`;
+					status.textContent = j.error ?? msgPaused;
 				}
 			} catch (err) {
 				status.textContent = err instanceof Error ? err.message : msgNetwork;

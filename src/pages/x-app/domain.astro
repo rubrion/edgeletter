@@ -1,6 +1,8 @@
 ---
 import { eq } from 'drizzle-orm';
+import { hintSteps, inspectDomain, suggestHost, type DomainInspection } from '@rubrion/core/dns-hints';
 import AppLayout from '../../layouts/AppLayout.astro';
+import DnsSteps from '../../components/DnsSteps.astro';
 import { getDbInstance, publications } from '../../db';
 import { cnameTarget, createHostname, customDomainsEnabled, customHostnamesInUse, getHostname, maxCustomHostnames, releaseHostname, validCustomHost, type HostnameState } from '../../lib/custom-hostnames';
 import { limitsFor } from '../../lib/plans';
@@ -11,9 +13,12 @@ import { studio } from '../../i18n/studio';
 
 
 const { publication } = Astro.locals as Required<App.Locals>;
-const t = studio(getLang(Astro.request));
+const lang = getLang(Astro.request);
+const t = studio(lang);
+const hintLang = lang === 'pt-BR' ? 'pt' : 'en';
 const db = getDbInstance();
 const allowed = limitsFor(publication).customDomain;
+const target = cnameTarget();
 let error: string | null = null;
 let state: HostnameState | null = null;
 
@@ -66,6 +71,30 @@ if (row.cfHostnameId && row.pendingDomain && customDomainsEnabled()) {
 		error = err instanceof Error ? err.message : String(err);
 	}
 }
+
+const live = !!row.pendingDomain && row.customDomain === row.pendingDomain;
+
+// Hints for the DNS provider: ?check=<domain> previews before connecting; a pending domain gets them on every visit.
+let preview: { host: string; toWww: boolean; inspection: DomainInspection } | null = null;
+const checkParam = Astro.url.searchParams.get('check');
+if (checkParam !== null && allowed && !row.pendingDomain && customDomainsEnabled()) {
+	const typed = validCustomHost(checkParam);
+	if (!typed) error = t('dom.errFormat');
+	else {
+		const first = await inspectDomain(typed, { target });
+		if (!first.zone) error = t('dom.errNotFound');
+		else {
+			const host = suggestHost(typed, first.zone, first.provider);
+			preview = { host, toWww: host !== typed, inspection: host === typed ? first : await inspectDomain(host, { target }) };
+		}
+	}
+}
+const pendingInspection = row.pendingDomain && !live && customDomainsEnabled() ? await inspectDomain(row.pendingDomain, { target }) : null;
+const guideFor = (i: DomainInspection) => ({
+	inspection: i,
+	steps: hintSteps({ provider: i.provider, host: i.host, zone: i.zone, target, lang: hintLang }),
+});
+const guide = preview ? guideFor(preview.inspection) : pendingInspection ? guideFor(pendingInspection) : null;
 ---
 
 <AppLayout title={t('nav.domain')} current="domain">
@@ -85,23 +114,47 @@ if (row.cfHostnameId && row.pendingDomain && customDomainsEnabled()) {
 			<div class="stack">
 				<dl class="kv">
 					<dt>{t('dom.domain')}</dt><dd>{row.pendingDomain}</dd>
-					<dt>{t('dom.status')}</dt><dd><span class="badge">{row.customDomain === row.pendingDomain ? t('dom.live') : (state?.status ?? t('dom.pending'))}</span> {state && state.sslStatus !== 'active' && <span class="muted">{t('dom.cert', { s: state.sslStatus })}</span>}</dd>
+					<dt>{t('dom.status')}</dt><dd><span class="badge">{live ? t('dom.live') : (state?.status ?? t('dom.pending'))}</span> {state && state.sslStatus !== 'active' && <span class="muted">{t('dom.cert', { s: state.sslStatus })}</span>}</dd>
 				</dl>
-				{row.customDomain !== row.pendingDomain && (
+				{!live && (
 					<>
-						<p>{t('dom.dnsHelp', { n: Math.round(PENDING_TTL_MS / 86400000) })}</p>
-						<table><thead><tr><th>{t('dom.type')}</th><th>{t('dom.name')}</th><th>{t('dom.target')}</th></tr></thead><tbody><tr><td>CNAME</td><td><code>{row.pendingDomain}</code></td><td><code>{cnameTarget()}</code></td></tr></tbody></table>
+						{pendingInspection && (
+							<p role="status">
+								{pendingInspection.points === 'other'
+									? t('dom.points.other', { cname: pendingInspection.cname ? ` (${pendingInspection.cname})` : '' })
+									: t(`dom.points.${pendingInspection.points}`)}
+							</p>
+						)}
+						{guide && <DnsSteps {...guide} />}
+						<p><a href="/domain">{t('dom.checkNow')}</a></p>
+						{state?.txt.length ? (
+							<details>
+								<summary>{t('dom.txtFallback')}</summary>
+								<table><thead><tr><th>{t('dom.type')}</th><th>{t('dom.name')}</th><th>{t('dom.value')}</th></tr></thead><tbody>
+									{state.txt.map((r) => <tr><td>TXT</td><td><code>{r.name}</code></td><td><code>{r.value}</code></td></tr>)}
+								</tbody></table>
+							</details>
+						) : null}
 						{state?.errors.length ? <p class="hint">{state.errors.join(' · ')}</p> : null}
+						<p class="hint">{t('dom.dnsHelp', { n: Math.round(PENDING_TTL_MS / 86400000) })}</p>
 					</>
 				)}
 				<form method="post"><input type="hidden" name="action" value="remove" /><button type="submit">{t('dom.disconnect')}</button></form>
 			</div>
 		) : (
-			<form method="post" class="row">
-				<input type="hidden" name="action" value="add" />
-				<div class="field"><label for="host">{t('dom.domain')}</label><input id="host" name="host" type="text" required placeholder="newsletter.example.com" /></div>
-				<button type="submit">{t('dom.connect')}</button>
-			</form>
+			<div class="stack">
+				<form method="get" class="row">
+					<div class="field"><label for="check">{t('dom.domain')}</label><input id="check" name="check" type="text" required placeholder="newsletter.example.com" value={checkParam ?? ''} autocapitalize="none" spellcheck="false" /></div>
+					<button type="submit">{t('dom.check')}</button>
+				</form>
+				{preview && (
+					<>
+						{preview.toWww && <p>{t('dom.useWww', { provider: preview.inspection.provider.name || 'DNS', host: preview.host })}</p>}
+						{guide && <DnsSteps {...guide} />}
+						<form method="post"><input type="hidden" name="action" value="add" /><input type="hidden" name="host" value={preview.host} /><button type="submit">{t('dom.connectHost', { host: preview.host })}</button></form>
+					</>
+				)}
+			</div>
 		)}
 	</div>
 </AppLayout>

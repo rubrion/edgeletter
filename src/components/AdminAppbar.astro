@@ -73,7 +73,6 @@ if (publication) {
       items: [
         { key: 'settings', href: '/admin/settings', label: t('nav.settings') },
         { key: 'widget', href: '/admin/widget', label: t('nav.widget') },
-        { key: 'domain', href: '/domain', label: t('nav.domain') },
       ],
     });
     groups.push({
@@ -83,6 +82,8 @@ if (publication) {
         { key: 'keys', href: '/keys', label: t('nav.keys') },
         // Store app: no plans or checkout (src/lib/native.ts).
         ...(inApp ? [] : [{ key: 'billing' as const, href: '/billing', label: t('nav.plan') }]),
+        // Custom domain is a Pro feature, so it sits with the plan.
+        { key: 'domain', href: '/domain', label: t('nav.domain') },
       ],
     });
   }

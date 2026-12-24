@@ -82,7 +82,7 @@ const canManage = stripeEnabled() && !!billingRow?.customerId;
 					<dt>{t('bill.kvSubscribers')}</dt><dd>{PLAN_LIMITS.pro.subscribers.toLocaleString(loc)}</dd>
 					<dt>{t('bill.kvEmails')}</dt><dd>{t('bill.kvEmailsVal', { n: PLAN_LIMITS.pro.emailsPerMonth.toLocaleString(loc) })}</dd>
 					<dt>{t('bill.kvMedia')}</dt><dd>{formatBytes(PLAN_LIMITS.pro.mediaBytes)}</dd>
-					<dt>{t('bill.kvDomain')}</dt><dd>{t('bill.kvDomainVal')}</dd>
+					<dt>{t('bill.kvDomain')}</dt><dd><a href="/domain">{t('bill.kvDomainVal')}</a></dd>
 					<dt>{t('bill.kvBranding')}</dt><dd>{t('bill.kvBrandingVal')}</dd>
 				</dl>
 				<p style="margin:1.5rem 0 0.25rem"><strong>{t('bill.price', { brl: PRO_PRICE.monthly.brl })}</strong> <span class="muted">{t('bill.priceNote', { usd: PRO_PRICE.monthly.usd })}</span></p>

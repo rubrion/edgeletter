@@ -1,0 +1,39 @@
+---
+/** Provider-specific steps to point a custom domain at us (from @rubrion/core/dns-hints). */
+import type { DomainInspection, HintStep } from '@rubrion/core/dns-hints';
+import { getLang } from '../i18n';
+import { studio } from '../i18n/studio';
+
+interface Props {
+	inspection: DomainInspection;
+	steps: HintStep[];
+}
+const { inspection, steps } = Astro.props;
+const t = studio(getLang(Astro.request));
+const p = inspection.provider;
+---
+
+<div class="dns-steps">
+	<p>
+		{p.name ? t('dom.provider', { zone: inspection.zone ?? inspection.host, provider: p.name }) : t('dom.providerUnknown')}
+		{p.panelUrl && <> <a href={p.panelUrl} target="_blank" rel="noopener">{t('dom.openPanel')} ↗</a></>}
+	</p>
+	<ol>
+		{steps.map((s) => (
+			<li>
+				{s.text}
+				{s.record && (
+					<table><thead><tr><th>{t('dom.type')}</th><th>{t('dom.name')}</th><th>{t('dom.target')}</th></tr></thead><tbody>
+						<tr><td>{s.record.type}</td><td><code>{s.record.name}</code></td><td><code>{s.record.value}</code></td></tr>
+					</tbody></table>
+				)}
+			</li>
+		))}
+	</ol>
+</div>
+
+<style>
+	.dns-steps ol { display: grid; gap: 0.75rem; padding-left: 1.25rem; }
+	.dns-steps table { margin-top: 0.5rem; }
+	.dns-steps code { user-select: all; }
+</style>

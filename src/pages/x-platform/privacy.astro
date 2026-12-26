@@ -7,7 +7,7 @@ import PlatformLayout from '../../layouts/PlatformLayout.astro';
 import { getLang } from '../../i18n';
 
 const pt = getLang(Astro.request) === 'pt-BR';
-const updated = '2026-11-16';
+const updated = '2026-12-26';
 ---
 
 <PlatformLayout
@@ -19,7 +19,7 @@ const updated = '2026-11-16';
 			<article>
 				<h1>Política de privacidade</h1>
 				<p class="micro">Atualizada em {updated}</p>
-				<p>O EdgeLetter (edgeletter.blog, app.edgeletter.blog e o app Android) é operado pela Rubrion. Esta política explica quais dados tratamos, por quê e o que você pode fazer.</p>
+				<p>O EdgeLetter (edgeletter.blog, app.edgeletter.blog e os apps para Android e iOS) é operado pela Rubrion. Esta política explica quais dados tratamos, por quê e o que você pode fazer.</p>
 				<h2>Dados de quem escreve (contas)</h2>
 				<ul>
 					<li><strong>E-mail</strong>, para entrar (link ou código por e-mail) e para avisos da conta.</li>
@@ -43,7 +43,7 @@ const updated = '2026-11-16';
 			<article>
 				<h1>Privacy policy</h1>
 				<p class="micro">Updated {updated}</p>
-				<p>EdgeLetter (edgeletter.blog, app.edgeletter.blog and the Android app) is run by Rubrion. This policy explains what data we handle, why, and what you can do about it.</p>
+				<p>EdgeLetter (edgeletter.blog, app.edgeletter.blog and the Android and iOS apps) is run by Rubrion. This policy explains what data we handle, why, and what you can do about it.</p>
 				<h2>Writers (accounts)</h2>
 				<ul>
 					<li><strong>Email address</strong>, to sign in (emailed link or code) and for account notices.</li>
@@ -66,7 +66,7 @@ const updated = '2026-11-16';
 		)}
 	</main>
 	<style>
-		.legal { max-width: 680px; margin: 0 auto; padding: 0 1rem; }
+		.legal { box-sizing: border-box; max-width: min(680px, 100%); margin: 0 auto; padding: 1.5rem 1rem 0; }
 		.legal h1 { margin-bottom: 0.3rem; }
 		.legal h2 { margin-top: 2.2rem; font-size: 1.5rem; }
 		.legal p, .legal li { line-height: 1.7; }

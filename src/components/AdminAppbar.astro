@@ -115,7 +115,7 @@ if (user?.isStaff) groups.push({ title: t('nav.platform'), items: [{ key: 'staff
       ) : (
         <span class="pub-name">{publication.name}</span>
       )}
-      <span class="pub-meta">{role ? t(role === 'owner' ? 'role.owner' : 'role.editor') : ''} · {t(publication.plan === 'pro' ? 'plan.pro' : 'plan.free')}</span>
+      <span class="pub-meta">{role ? t(role === 'owner' ? 'role.owner' : 'role.editor') : ''}{/* store app: no "Free" next to nothing to buy */}{(!inApp || publication.plan === 'pro') && ` · ${t(publication.plan === 'pro' ? 'plan.pro' : 'plan.free')}`}</span>
       <a href="/admin" class="new-post">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.new} /></svg>{t('nav.newPost')}
       </a>

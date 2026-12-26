@@ -1,0 +1,47 @@
+---
+/** Support page (edgeletter.blog/support): the support URL both app stores ask for. */
+import PlatformLayout from '../../layouts/PlatformLayout.astro';
+import { getLang } from '../../i18n';
+
+const pt = getLang(Astro.request) === 'pt-BR';
+---
+
+<PlatformLayout
+	title={pt ? 'Suporte — EdgeLetter' : 'Support — EdgeLetter'}
+	description={pt ? 'Como falar com o EdgeLetter.' : 'How to reach EdgeLetter.'}
+>
+	<main class="legal">
+		{pt ? (
+			<article>
+				<h1>Suporte</h1>
+				<p>Precisa de ajuda com o EdgeLetter, no app ou no site? Escreva para <a href="mailto:hello@rubrion.ai">hello@rubrion.ai</a>. Respondemos em até 2 dias úteis.</p>
+				<h2>Não recebi o código para entrar</h2>
+				<p>Veja a pasta de spam e confira se o e-mail foi digitado certo. O código tem 6 dígitos e vale por pouco tempo: se expirar, peça outro na tela de entrar.</p>
+				<h2>Denunciar uma publicação</h2>
+				<p>Cada publicação tem um link de denúncia no rodapé. Você também pode nos mandar o endereço dela por e-mail.</p>
+				<h2>Cancelar uma newsletter que você recebe</h2>
+				<p>Todo e-mail enviado pelo EdgeLetter tem um link para cancelar a inscrição.</p>
+				<h2>Excluir a conta</h2>
+				<p>No app ou no site: Conta → Excluir minha conta. Veja <a href="https://app.edgeletter.blog/delete-account">como funciona</a> e a <a href="/privacy">política de privacidade</a>.</p>
+			</article>
+		) : (
+			<article>
+				<h1>Support</h1>
+				<p>Need help with EdgeLetter, in the app or on the website? Write to <a href="mailto:hello@rubrion.ai">hello@rubrion.ai</a>. We answer within 2 business days.</p>
+				<h2>I didn't get the sign-in code</h2>
+				<p>Check your spam folder and that the email address is right. The code has 6 digits and lasts a short time: if it expires, ask for another one on the sign-in screen.</p>
+				<h2>Report a publication</h2>
+				<p>Every publication has a report link in its footer. You can also email us its address.</p>
+				<h2>Unsubscribe from a newsletter you receive</h2>
+				<p>Every email sent through EdgeLetter has an unsubscribe link.</p>
+				<h2>Delete your account</h2>
+				<p>In the app or on the website: Account → Delete my account. See <a href="https://app.edgeletter.blog/delete-account">how it works</a> and the <a href="/privacy">privacy policy</a>.</p>
+			</article>
+		)}
+	</main>
+	<style>
+		.legal { box-sizing: border-box; max-width: min(680px, 100%); margin: 0 auto; padding: 1.5rem 1rem 0; }
+		.legal h2 { margin-top: 2.2rem; font-size: 1.5rem; }
+		.legal p { line-height: 1.7; }
+	</style>
+</PlatformLayout>

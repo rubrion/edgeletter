@@ -60,6 +60,7 @@ const year = new Date().getUTCFullYear();
 			<span class="micro deboss">{t('pf.footer')}</span>
 			<span class="micro deboss rights"><a href="https://rubrion.ai" rel="noopener">{t('footer.rights', { year })}</a></span>
 			<span class="micro deboss"><a href="/privacy">{lang === 'pt-BR' ? 'Privacidade' : 'Privacy'}</a></span>
+			<span class="micro deboss"><a href="/support">{lang === 'pt-BR' ? 'Suporte' : 'Support'}</a></span>
 		</footer>
 		<Reveal />
 		<style>
@@ -75,7 +76,7 @@ const year = new Date().getUTCFullYear();
 			.rights a:hover { text-decoration: underline; }
 			.pf-links :global(.lang) { color: var(--muted); }
 			.pf-links :global(.lang:hover) { color: var(--accent); }
-			@media (max-width: 560px) { .pf-links { gap: 1rem; } .pf-brand span { display: none; } }
+			@media (max-width: 560px) { .pf-header { padding: 0.6rem 1rem; } .pf-links { gap: 0.4rem 1rem; flex-wrap: wrap; justify-content: flex-end; } .pf-brand span { display: none; } }
 		</style>
 	</body>
 </html>

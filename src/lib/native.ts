@@ -1,5 +1,5 @@
 /**
- * The Android app (mobile/) is a Capacitor shell around app.edgeletter.blog
+ * The store apps (mobile/, Android and iOS) are a Capacitor shell around app.edgeletter.blog
  * that appends this token to the WebView user agent. Google Play only allows
  * digital purchases through its own billing, so requests from the app never
  * see plans, checkout, the Stripe portal or links that steer to them.

@@ -111,7 +111,7 @@ export default function AdminEditor({ recent, initialAiUsage, openId, lang = 'en
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [redoStack, setRedoStack] = useState<string[]>([]);
   const [aiUsage, setAiUsage] = useState<AiUsage | null>(initialAiUsage);
-  // Phones (<= 900px, see admin/index.astro): the post list and the editor are
+  // Phones and upright tablets (<= 1180px, see admin/index.astro): the post list and the editor are
   // separate screens, and writing and preview take turns.
   const [pane, setPane] = useState<'list' | 'editor'>(opened ? 'editor' : 'list');
   const [view, setView] = useState<'write' | 'preview'>('write');

@@ -107,10 +107,11 @@ const recentSerialized = recent.map((p) => ({
     .ed-preview pre code { background: none; padding: 0; }
     .ed-preview li::marker { color: var(--accent); }
 
-    /* Phones: list and editor are separate screens (AdminEditor's `pane`),
-       write and preview take turns (`view`). Inline styles need !important. */
+    /* Phones and upright tablets (an iPad 13" is 1032px, minus the studio menu):
+       list and editor are separate screens (AdminEditor's `pane`), write and
+       preview take turns (`view`). Inline styles need !important. */
     .ed-mobile { display: none !important; }
-    @media (max-width: 900px) {
+    @media (max-width: 1180px) {
       .ed-mobile { display: inline-flex !important; align-items: center; }
       .ed-shell { grid-template-columns: 1fr !important; }
       .ed-shell[data-pane='editor'] .ed-sidebar,

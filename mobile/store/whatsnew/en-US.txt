@@ -1,2 +1,2 @@
-• First release of EdgeLetter for Android: write, publish and send your newsletter from your phone.
+• First release of the EdgeLetter app: write, publish and send your newsletter from your phone.
 • Sign in with the 6-digit code from your email.

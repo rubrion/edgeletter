@@ -47,5 +47,5 @@ const feature = svg(
    <text x="380" y="255" fill="${CREAM}" font-family="Liberation Serif, Georgia, serif" font-size="96">EdgeLetter</text>
    <text x="384" y="318" fill="${CREAM}" fill-opacity="0.85" font-family="Liberation Serif, Georgia, serif" font-style="italic" font-size="34">Write, publish and send your newsletter.</text>`,
 );
-await sharp(Buffer.from(feature), { density: 144 }).resize(1024, 500).png().toFile(`${S}/feature-1024x500.png`);
+await sharp(Buffer.from(feature), { density: 144 }).resize(1024, 500).removeAlpha().png().toFile(`${S}/feature-1024x500.png`);
 console.log('rendered mobile/assets and mobile/store images');

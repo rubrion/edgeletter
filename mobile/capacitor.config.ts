@@ -14,11 +14,13 @@ const config: CapacitorConfig = {
 		errorPath: 'offline.html',
 	},
 	// The web app reads it (src/lib/native.ts) to leave out plans, checkout and
-	// the Stripe portal: Google Play only allows digital purchases through
-	// Play Billing. It also swaps Google sign-in for the emailed code.
+	// the Stripe portal: Google Play and the App Store only allow digital
+	// purchases through their own billing. It also swaps Google sign-in for the emailed code.
 	appendUserAgent: 'EdgeLetterApp',
 	backgroundColor: '#E7E4DE',
 	android: { allowMixedContent: false },
+	// Edge to edge, like Android: the page pads for the safe areas itself.
+	ios: { contentInset: 'never' },
 };
 
 export default config;

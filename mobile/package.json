@@ -1,18 +1,20 @@
 {
   "name": "edgeletter-app",
   "version": "1.3.0",
-  "description": "EdgeLetter for Android: a Capacitor shell around app.edgeletter.blog, so the app updates with every web deploy.",
+  "description": "EdgeLetter for Android and iOS: a Capacitor shell around app.edgeletter.blog, so the app updates with every web deploy.",
   "private": true,
   "scripts": {
     "sync": "cap sync",
     "android": "cap open android",
-    "assets": "capacitor-assets generate --android --iconBackgroundColor '#B44A27' --iconBackgroundColorDark '#B44A27' --splashBackgroundColor '#E7E4DE' --splashBackgroundColorDark '#2A231D'",
+    "ios": "cap open ios",
+    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#B44A27' --iconBackgroundColorDark '#B44A27' --splashBackgroundColor '#E7E4DE' --splashBackgroundColorDark '#2A231D'",
     "apk:debug": "cd android && ./gradlew assembleDebug",
     "aab:release": "cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
-    "@capacitor/core": "^8.5.3"
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "8.6.2"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

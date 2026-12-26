@@ -1,11 +1,11 @@
-# EdgeLetter Android app pipeline (Codemagic), from the org template
-# rubrion/.github templates/capacitor-store-app/codemagic.yaml (live reference:
-# rubrion/rubry-monorepo/codemagic.yaml). Builds the signed AAB of mobile/ and
-# publishes it to Google Play. Builds are started by hand in Codemagic.
+# EdgeLetter's Android and iOS app pipeline (Codemagic), from the org template
+# rubrion/.github mobile/codemagic.yaml (live reference:
+# rubrion/gestus/codemagic.yaml). Builds the signed AAB and IPA of mobile/ and
+# publishes them to Google Play and TestFlight / the App Store.
 #
 # Release notes: mobile/store/whatsnew/<locale>.txt (en-US, pt-BR), at most 500
 # characters each. Edit them before each store build: they become Play's
-# "What's new".
+# "What's new" and TestFlight's "What to test" (no platform names in them).
 #
 # Version: mobile/package.json "version" is the version name (auto-bumped by
 # .github/workflows/release.yml); the build number is Play's latest + 1
@@ -14,9 +14,12 @@
 # Credentials:
 #   - Android keystore `rubrion-release`: team-level, shared across the org's
 #     apps. It is Play's UPLOAD key; Play App Signing re-signs.
-#   - Env group `edgeletter` with one secure variable:
+#   - Env group `edgeletter`, secure variables:
 #       GCLOUD_SERVICE_ACCOUNT_CREDENTIALS  the Play service-account JSON (whole
 #                                           file), with access to blog.edgeletter.
+#       APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
+#       APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY   (iOS; set by
+#                                           rubrion/.github store-secrets)
 
 workflows:
 
@@ -127,6 +130,153 @@ workflows:
       # the first one as a draft ("Only releases with status draft may be created
       # on draft app"): upload the .aab artifact manually in Play Console once,
       # then the scripted `completed` releases work.
+      email:
+        recipients:
+          - hello@rubrion.ai
+        notify:
+          success: true
+          failure: true
+
+  # iOS: signed IPA to TestFlight; a release tag build also submits the version
+  # to App Store review. Only the FIRST version is submitted by hand in App
+  # Store Connect (listing, screenshots, privacy, review notes: skill
+  # app-store-connect-listing); don't push a release tag while it is in review,
+  # the pipeline would cancel that submission.
+  #
+  # Everything it needs comes from the env group, set by rubrion/.github
+  # store-secrets (never by hand): APP_STORE_CONNECT_ISSUER_ID,
+  # APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_PRIVATE_KEY (the App
+  # Store Connect API key) and CERTIFICATE_PRIVATE_KEY (ONE per Apple account,
+  # reused by every app: a new one per app would mint a new distribution
+  # certificate each time and hit Apple's limit). The bundle id is registered
+  # by store-secrets too; the App Store Connect app record is the one manual
+  # step (Apple's API cannot create apps).
+  ios-appstore:
+    name: EdgeLetter · iOS · TestFlight (IPA)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    # Releases start by themselves: the release engine (GitHub Actions,
+    # Conventional Commits) bumps package.json on main and pushes a
+    # app-v<version> tag; Codemagic builds that tag and publishes to the
+    # stores' production. Manual builds from the Codemagic UI (any branch)
+    # go to internal testing / TestFlight only.
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'app-v*'
+      cancel_previous_builds: true
+
+    environment:
+      node: 22
+      xcode: latest
+      groups:
+        - edgeletter
+      vars:
+        BUNDLE_ID: blog.edgeletter
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+        INFO_PLIST: ios/App/App/Info.plist
+
+    working_directory: mobile
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install -g bun
+          bun install --frozen-lockfile
+
+      - name: Sync Capacitor
+        script: bunx cap sync ios
+
+      # Fails in seconds, with the reason, what would otherwise fail after a
+      # 15-minute build, at upload, or in review.
+      - name: Preflight
+        script: |
+          bad=0
+          for v in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            [ -n "${!v}" ] || { echo "✗ $v missing from the env group: run store-secrets apply"; bad=1; }
+          done
+          pl() { /usr/libexec/PlistBuddy -c "Print :$1" "$INFO_PLIST" 2>/dev/null; }
+          # a web shell gets <input type=file> (camera, photos) and maybe the
+          # microphone: without these texts iOS kills the app when they're used
+          for k in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSMicrophoneUsageDescription; do
+            [ -n "$(pl $k)" ] || { echo "✗ $k missing in Info.plist"; bad=1; }
+          done
+          # without it every TestFlight build waits for an export-compliance answer
+          [ -n "$(pl ITSAppUsesNonExemptEncryption)" ] || { echo "✗ ITSAppUsesNonExemptEncryption missing in Info.plist (false for HTTPS-only apps)"; bad=1; }
+          if pl UIRequiredDeviceCapabilities | grep -q armv7; then echo "✗ UIRequiredDeviceCapabilities has armv7: use arm64"; bad=1; fi
+          [ "$(pl CFBundleShortVersionString)" = '$(MARKETING_VERSION)' ] || { echo "✗ CFBundleShortVersionString must be \$(MARKETING_VERSION)"; bad=1; }
+          [ "$(pl CFBundleVersion)" = '$(CURRENT_PROJECT_VERSION)' ] || { echo "✗ CFBundleVersion must be \$(CURRENT_PROJECT_VERSION)"; bad=1; }
+          [ $bad = 0 ] && echo "✓ preflight"
+          exit $bad
+
+      - name: Set up iOS code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+
+      - name: Set version
+        script: |
+          # Build number = highest build App Store Connect has + 1 (Codemagic's
+          # counter if none yet); VERSION_NAME = package.json (release engine).
+          LATEST=$(app-store-connect builds list --bundle-id-identifier "$BUNDLE_ID" --json 2>/dev/null \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const v=JSON.parse(s).map(b=>+b.attributes.version).filter(n=>n>0);console.log(v.length?Math.max(...v):"")}catch{console.log("")}})')
+          BUILD=$([ -n "$LATEST" ] && echo $((LATEST + 1)) || echo "$BUILD_NUMBER")
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          echo "BUILD=$BUILD" >> "$CM_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$CM_ENV"
+          echo "EdgeLetter $VERSION_NAME ($BUILD)"
+
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD MARKETING_VERSION=$VERSION_NAME"
+
+      - name: Publish (TestFlight; release tag -> App Store review)
+        script: |
+          # Always TestFlight (internal testers at once, external ones after
+          # Apple's beta review). A release tag build also submits the version
+          # to App Store review, released as soon as Apple approves it.
+          # Scripted, not `publishing:`, so the target can follow the tag
+          # (same as Android's track).
+          node -e '
+            const fs = require("fs");
+            const d = "store/whatsnew";
+            const notes = fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".txt"))
+              .map((f) => ({ locale: f.slice(0, -4), whats_new: fs.readFileSync(d + "/" + f, "utf8").trim().slice(0, 4000) })) : [];
+            fs.writeFileSync("store-notes.json", JSON.stringify(notes));
+            console.log(JSON.stringify(notes, null, 2));
+          '
+          HAS_NOTES=$(node -p 'require("./store-notes.json").length')
+          ARGS=(--path build/ios/ipa/*.ipa --testflight)
+          [ "$HAS_NOTES" -gt 0 ] && ARGS+=(--beta-build-localizations @file:store-notes.json)
+          if [ -n "$CM_TAG" ]; then
+            ARGS+=(--app-store --platform IOS --version-string "$VERSION_NAME" --release-type AFTER_APPROVAL --cancel-previous-submissions)
+            APP_ID=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --json \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s).filter(x=>x.attributes.bundleId===process.argv[1]);console.log(a[0]?.id??"")})' "$BUNDLE_ID")
+            LIVE=$(app-store-connect apps app-store-versions "$APP_ID" --state READY_FOR_SALE --json 2>/dev/null \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).length)}catch{console.log(0)}})')
+            # Apple refuses "What's New" on an app's first version
+            if [ "${LIVE:-0}" -gt 0 ] && [ "$HAS_NOTES" -gt 0 ]; then
+              ARGS+=(--app-store-version-localizations @file:store-notes.json)
+            fi
+            echo "App Store submission: version $VERSION_NAME (versions live: ${LIVE:-0})"
+          fi
+          app-store-connect publish "${ARGS[@]}"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
       email:
         recipients:
           - hello@rubrion.ai
